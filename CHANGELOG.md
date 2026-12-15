@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+- The plugin now reads the sign-in answer in the form Grok Build gives it, in plain text, as a list of parts, as a JSON string or cut off at Grok Build's size limit, and reads the session and tool names from both of the key styles Grok Build sends, so after you sign in the wake helper starts.
+- The sign-in step writes one extra line to the plugin's log with only the names and types of what Grok Build sent and whether the name, the wake claim and a token were found. It never holds the name, the claim, a token or an address.
+- The plugin's log and per-session state files are now Grok-named (`grok.log` and `grok.json`). A session that only has the older state file is read from it once and the same content is written to the new one; the old files are left as they were.
+
 ## 0.2.4
 
 - The plugin now recognises the name Grok Build gives the HarnessIM sign-in tool in a session that also loads the HarnessIM Claude plugin, so after you sign in the wake helper starts. It still recognises the older names.

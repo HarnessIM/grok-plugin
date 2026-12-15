@@ -1162,7 +1162,7 @@ import {
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join4 } from "node:path";
-var VERSION2 = "0.2.4";
+var VERSION2 = "0.2.5";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
@@ -1188,7 +1188,7 @@ function dataDirectory(env = process.env, home = homedir()) {
   return dir;
 }
 function sessionIdOf(input, env) {
-  const id = typeof input.session_id === "string" ? input.session_id : typeof input.conversation_id === "string" ? input.conversation_id : env.HARNESSIM_CURSOR_SESSION;
+  const id = typeof input.session_id === "string" ? input.session_id : typeof input.sessionId === "string" ? input.sessionId : typeof input.conversation_id === "string" ? input.conversation_id : env.HARNESSIM_CURSOR_SESSION;
   return id && SESSION_ID.test(id) ? id : undefined;
 }
 function cursorDeps(deps) {
@@ -1214,6 +1214,60 @@ function parseJson(value) {
   } catch {
     return value;
   }
+}
+var SAFE = /^[A-Za-z0-9_.:-]{1,64}$/;
+function safeText(value) {
+  return typeof value === "string" && SAFE.test(value) ? value : undefined;
+}
+var RESULT_DEPTH = 8;
+var RESULT_TEXT_MAX = 65536;
+var TRUNCATED_MARK = " [truncated]";
+var TEXT_FIELD = /"text":"((?:[^"\\]|\\.)*)/g;
+function nestedParts(value) {
+  const head = value.trimStart()[0];
+  if (head !== "{" && head !== "[")
+    return;
+  try {
+    return [JSON.parse(value)];
+  } catch {}
+  if (!value.endsWith(TRUNCATED_MARK))
+    return;
+  const parts = [];
+  for (const found of value.matchAll(TEXT_FIELD)) {
+    try {
+      parts.push(JSON.parse(`"${found[1] ?? ""}"`));
+    } catch {}
+  }
+  return parts.length > 0 ? parts : undefined;
+}
+function collectText(value, out, depth, size) {
+  if (depth > RESULT_DEPTH || size.n > RESULT_TEXT_MAX)
+    return;
+  if (typeof value === "string") {
+    const parts = depth < RESULT_DEPTH ? nestedParts(value) : undefined;
+    if (parts !== undefined) {
+      for (const part of parts)
+        collectText(part, out, depth + 1, size);
+      return;
+    }
+    size.n += value.length;
+    out.push(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value)
+      collectText(item, out, depth + 1, size);
+    return;
+  }
+  if (value !== null && typeof value === "object")
+    for (const item of Object.values(value))
+      collectText(item, out, depth + 1, size);
+}
+function resultTextOf(value) {
+  const out = [];
+  collectText(value, out, 0, { n: 0 });
+  return out.join(`
+`);
 }
 var HELPER_WAIT_MS = 1500;
 var HELPER_POLL_MS = 100;
@@ -1766,11 +1820,22 @@ import { join as join5 } from "node:path";
 import { randomUUID } from "node:crypto";
 import { spawn as spawn2 } from "node:child_process";
 var HEARTBEAT_FRESH_MS = 120000;
+var RUNTIME_FILE = "grok.json";
+var OLD_RUNTIME_FILE = "cursor.json";
 function runtimeFile(dataDir, id) {
-  return join5(sessionDir(dataDir, id), "cursor.json");
+  return join5(sessionDir(dataDir, id), RUNTIME_FILE);
 }
 function readRuntime(dataDir, id) {
-  return readJson(runtimeFile(dataDir, id));
+  const found = readJson(runtimeFile(dataDir, id));
+  if (found !== undefined)
+    return found;
+  const old = readJson(join5(sessionDir(dataDir, id), OLD_RUNTIME_FILE));
+  if (old === undefined)
+    return;
+  try {
+    writeJsonAtomic(runtimeFile(dataDir, id), old);
+  } catch {}
+  return old;
 }
 function changeRuntime(dataDir, id, change) {
   withLock(sessionDir(dataDir, id), () => {
