@@ -3,9 +3,14 @@ import { createHash } from "node:crypto";
 import {
   closeSync,
   constants,
+  cpSync,
+  existsSync,
   fstatSync,
+  mkdirSync,
   openSync,
   readFileSync,
+  renameSync,
+  rmSync,
   statSync
 } from "node:fs";
 import { createConnection } from "node:net";
@@ -349,11 +354,30 @@ function wakeClient(deps) {
   });
 }
 
-var VERSION2 = "0.2.3";
+var VERSION2 = "0.2.4";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
-function dataDirectory(env = process.env) {
-  return env.HARNESSIM_CURSOR_HOME || join(homedir(), ".harnessim", "cursor");
+function carryOverData(from, to) {
+  try {
+    if (existsSync(to) || !existsSync(from))
+      return;
+    const part = `${to}.copy-${process.pid}`;
+    try {
+      cpSync(from, part, { recursive: true });
+      renameSync(part, to);
+    } catch {
+      rmSync(part, { recursive: true, force: true });
+      mkdirSync(to, { recursive: true });
+    }
+  } catch {}
+}
+function dataDirectory(env = process.env, home = homedir()) {
+  const named = env.HARNESSIM_GROK_HOME || env.HARNESSIM_CURSOR_HOME;
+  if (named)
+    return named;
+  const dir = join(home, ".harnessim", "grok");
+  carryOverData(join(home, ".harnessim", "cursor"), dir);
+  return dir;
 }
 function sessionIdOf(input, env) {
   const id = typeof input.session_id === "string" ? input.session_id : typeof input.conversation_id === "string" ? input.conversation_id : env.HARNESSIM_CURSOR_SESSION;
@@ -937,13 +961,13 @@ function wakeNotice(identity, waiting) {
 
 import {
   chmodSync,
-  existsSync,
-  mkdirSync,
+  existsSync as existsSync2,
+  mkdirSync as mkdirSync2,
   readFileSync as readFileSync2,
   readdirSync,
-  renameSync,
+  renameSync as renameSync2,
   rmdirSync,
-  rmSync,
+  rmSync as rmSync2,
   statSync as statSync2,
   writeFileSync
 } from "node:fs";
@@ -968,15 +992,15 @@ function writeJsonAtomic(path, value, mode = 384) {
   writeFileSync(tmp, `${JSON.stringify(value, null, 2)}
 `, { mode });
   chmodSync(tmp, mode);
-  renameSync(tmp, path);
+  renameSync2(tmp, path);
 }
 function busyWait(ms) {
   const shared = new Int32Array(new SharedArrayBuffer(4));
   Atomics.wait(shared, 0, 0, ms);
 }
-var realLockFs = { mkdirSync, statSync: statSync2, rmdirSync };
+var realLockFs = { mkdirSync: mkdirSync2, statSync: statSync2, rmdirSync };
 function withLock(dir, fn, now = Date.now, fs = realLockFs) {
-  mkdirSync(dir, { recursive: true });
+  mkdirSync2(dir, { recursive: true });
   const lock = join2(dir, "state.lock");
   const deadline = now() + LOCK_WAIT_MS;
   for (;; ) {
@@ -1020,7 +1044,7 @@ function loadState(dataDir, sessionId, now = new Date) {
 }
 function saveState(dataDir, state, now = new Date) {
   const dir = sessionDir(dataDir, state.sessionId);
-  mkdirSync(dir, { recursive: true });
+  mkdirSync2(dir, { recursive: true });
   writeJsonAtomic(join2(dir, "state.json"), {
     ...state,
     updatedAt: now.toISOString()
@@ -1286,7 +1310,7 @@ function recoverBinding(dataDir, sessionId, extraCandidates = [], now = new Date
 }
 
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync3 } from "node:fs";
+import { mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3 } from "node:fs";
 import { join as join4 } from "node:path";
 function pointerPath(dataDir, pid) {
   return join4(dataDir, "by-pid", `${pid}.json`);

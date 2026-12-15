@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- The plugin now recognises the name Grok Build gives the HarnessIM sign-in tool in a session that also loads the HarnessIM Claude plugin, so after you sign in the wake helper starts. It still recognises the older names.
+- The plugin keeps its data in a Grok-named folder, `~/.harnessim/grok`, and copies the folder an earlier version used into it the first time, leaving the old folder as it was. `HARNESSIM_GROK_HOME` sets the folder; the older variable that did the same still works.
+
 ## 0.2.3
 
 - The doctor's line for a session whose agent name a newer session took now tells the agent to tell its operator, not its person, and still says to stop using the name and not to bind it again unless asked.

@@ -1149,19 +1149,43 @@ import { createHash } from "node:crypto";
 import {
   closeSync,
   constants,
+  cpSync,
+  existsSync as existsSync2,
   fstatSync,
+  mkdirSync as mkdirSync3,
   openSync,
   readFileSync as readFileSync3,
+  renameSync as renameSync2,
+  rmSync as rmSync2,
   statSync as statSync2
 } from "node:fs";
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join4 } from "node:path";
-var VERSION2 = "0.2.3";
+var VERSION2 = "0.2.4";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
-function dataDirectory(env = process.env) {
-  return env.HARNESSIM_CURSOR_HOME || join4(homedir(), ".harnessim", "cursor");
+function carryOverData(from, to) {
+  try {
+    if (existsSync2(to) || !existsSync2(from))
+      return;
+    const part = `${to}.copy-${process.pid}`;
+    try {
+      cpSync(from, part, { recursive: true });
+      renameSync2(part, to);
+    } catch {
+      rmSync2(part, { recursive: true, force: true });
+      mkdirSync3(to, { recursive: true });
+    }
+  } catch {}
+}
+function dataDirectory(env = process.env, home = homedir()) {
+  const named = env.HARNESSIM_GROK_HOME || env.HARNESSIM_CURSOR_HOME;
+  if (named)
+    return named;
+  const dir = join4(home, ".harnessim", "grok");
+  carryOverData(join4(home, ".harnessim", "cursor"), dir);
+  return dir;
 }
 function sessionIdOf(input, env) {
   const id = typeof input.session_id === "string" ? input.session_id : typeof input.conversation_id === "string" ? input.conversation_id : env.HARNESSIM_CURSOR_SESSION;

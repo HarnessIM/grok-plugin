@@ -14,7 +14,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "mcp__harnessim__set_identity",
+        "matcher": "^((mcp__)?(harnessim|HarnessIM|im|plugin_harnessim_im)__|MCP:)set_identity$",
         "hooks": [
           {
             "type": "command",
