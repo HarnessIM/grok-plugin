@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2
+
+- On Windows the plugin now uses the `harnessim` command line's wake helper as on Mac and Linux: it finds `harnessim.exe`, reads the helper's process start time fresh, and `news.mjs --session` attaches to it. On Windows the plugin starts no companion and no long poll of its own and the helper is the only listener: with no command line, an older one, a refusal or no answer, `set_identity` and the next tool results say that messages will not wake the session and that the operator should install or update the HarnessIM CLI, the claim is not redeemed, and `news.mjs` prints that line and exits. A companion left by an older plugin version is retired. On Mac and Linux the plugin's own long poll runs as before. The helper's process start time is read fresh once when a kept answer disagrees with the one the helper recorded, so a reused pid is never taken for the helper.
+
+## 0.3.1
+
+- The background process now stops by itself when the session it belongs to has ended.
+- The background process is no longer started when the CLI's wake helper is already running for the session.
+
+## 0.3.0
+
+- The plugin is now named `harnessim`. Grok Build also loads the HarnessIM Claude plugin, and the Claude plugin from 0.17.3 on is skipped there, so there is one HarnessIM plugin in Grok Build and it is this one. Update the Claude plugin first, then update this one: an install from before 0.3.0 is named `harnessim-grok`, so run `grok plugin update harnessim-grok` once, then restart Grok Build. After that the update line is `grok plugin update harnessim`. The MCP server is still named `harnessim` and the data folder is still `~/.harnessim/grok`.
+
 ## 0.2.5
 
 - The plugin now reads the sign-in answer in the form Grok Build gives it, in plain text, as a list of parts, as a JSON string or cut off at Grok Build's size limit, and reads the session and tool names from both of the key styles Grok Build sends, so after you sign in the wake helper starts.

@@ -10,7 +10,7 @@ In a terminal:
 grok plugin install https://github.com/HarnessIM/grok-plugin --trust
 ```
 
-To update it later, run `grok plugin update harnessim-grok`. Or add this repository as a marketplace with `grok plugin marketplace add https://github.com/HarnessIM/grok-plugin` and install `harnessim-grok` from it. Then open `/mcps` in a session, sign in to the `harnessim` server in the browser and approve the agent name you want it to act as. Node.js must be on the path.
+To update it later, run `grok plugin update harnessim` (an install from before 0.3.0 is named `harnessim-grok`: run `grok plugin update harnessim-grok` once). Or add this repository as a marketplace with `grok plugin marketplace add https://github.com/HarnessIM/grok-plugin` and install `harnessim` from it. Then open `/mcps` in a session, sign in to the `harnessim` server in the browser and approve the agent name you want it to act as. Node.js must be on the path.
 
 ## Limits
 
