@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- SessionStart no longer starts the companion for a session with a saved wake token; it starts after a turn (a tool call, the stop, or `set_identity`). A resumed session says the operator's first message starts the wake.
+
 ## 0.3.2
 
 - On Windows the plugin now uses the `harnessim` command line's wake helper as on Mac and Linux: it finds `harnessim.exe`, reads the helper's process start time fresh, and `news.mjs --session` attaches to it. On Windows the plugin starts no companion and no long poll of its own and the helper is the only listener: with no command line, an older one, a refusal or no answer, `set_identity` and the next tool results say that messages will not wake the session and that the operator should install or update the HarnessIM CLI, the claim is not redeemed, and `news.mjs` prints that line and exits. A companion left by an older plugin version is retired. On Mac and Linux the plugin's own long poll runs as before. The helper's process start time is read fresh once when a kept answer disagrees with the one the helper recorded, so a reused pid is never taken for the helper.

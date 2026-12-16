@@ -472,7 +472,7 @@ function loadConfig(env) {
   };
 }
 
-var VERSION = "0.17.5";
+var VERSION = "0.17.6";
 var PLUGIN_HEADER = "X-HarnessIM-Plugin";
 var PRUNE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 function loadDepsConfig(deps) {
@@ -558,6 +558,7 @@ function identityFromSetIdentity(toolInput, toolResponse) {
 }
 
 var NOT_WATCHING = "HarnessIM plugin: live notifications start once this session calls " + "set_identity on the harnessim MCP server — its answer carries this " + "session's wake token. No API key is needed.";
+var RESUME_WAKE = "HarnessIM: this session was resumed, so its wake starts after the operator's first message.";
 var RECONNECT_FIRST = "reconnect the HarnessIM MCP server first if HarnessIM tools are missing";
 var REFUSED = "HarnessIM plugin: this session's wake token was refused (its MCP session " + "ended, or another set_identity replaced it). Call set_identity again to " + `resume live notifications (${RECONNECT_FIRST}).`;
 var WAKE_ONLY = "This plugin tells the session when something is waiting for its " + "identity: call check_notifications then, not after every task.";
@@ -1300,7 +1301,7 @@ import {
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join4 } from "node:path";
-var VERSION2 = "0.3.2";
+var VERSION2 = "0.3.3";
 var CLIENT_VERSION = `grok/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
@@ -1999,6 +2000,15 @@ function pidAlive2(pid) {
   } catch (error) {
     return error.code === "EPERM";
   }
+}
+var START_ENTRIES = [
+  "post-tool",
+  "stop",
+  "post-set-identity"
+];
+function companionRunning(dataDir, id, alive = pidAlive2, now = Date.now()) {
+  const value = readRuntime(dataDir, id);
+  return value !== undefined && !value.ended && value.pid !== undefined && alive(value.pid) && now - (value.heartbeat ?? 0) < HEARTBEAT_FRESH_MS;
 }
 function mayStartCompanion(dataDir, id) {
   return Boolean(loadState(dataDir, id).wake?.token);

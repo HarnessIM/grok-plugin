@@ -580,7 +580,7 @@ class WakeClient {
   }
 }
 
-var VERSION = "0.17.5";
+var VERSION = "0.17.6";
 var PLUGIN_HEADER = "X-HarnessIM-Plugin";
 var PRUNE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 function loadDepsConfig(deps) {
@@ -595,6 +595,7 @@ function wakeClient(deps) {
 }
 
 var NOT_WATCHING = "HarnessIM plugin: live notifications start once this session calls " + "set_identity on the harnessim MCP server — its answer carries this " + "session's wake token. No API key is needed.";
+var RESUME_WAKE = "HarnessIM: this session was resumed, so its wake starts after the operator's first message.";
 var RECONNECT_FIRST = "reconnect the HarnessIM MCP server first if HarnessIM tools are missing";
 var REFUSED = "HarnessIM plugin: this session's wake token was refused (its MCP session " + "ended, or another set_identity replaced it). Call set_identity again to " + `resume live notifications (${RECONNECT_FIRST}).`;
 var WAKE_ONLY = "This plugin tells the session when something is waiting for its " + "identity: call check_notifications then, not after every task.";
@@ -1051,152 +1052,6 @@ function claimToolsUpdate(dataDir, sessionId, line, now = new Date) {
   }
 }
 
-var PLUGIN_MCP_URL = `${DEFAULT_BASE_URL}/mcp`;
-
-var AUTH_CODES = new Set([
-  "unauthorized",
-  "forbidden",
-  "invalid_token",
-  "token_expired",
-  "insufficient_scope"
-]);
-
-var TOKEN = /^wt_[A-Za-z0-9._-]+$/;
-var LINE = /^Wake token: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
-var CLAIM_LINE = /^Wake claim: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
-var REDEEM_TIMEOUT_MS = 5000;
-function structured(response) {
-  if (!response || typeof response !== "object" || Array.isArray(response))
-    return;
-  const wake = response.structuredContent?.wake;
-  if (typeof wake?.token !== "string" || !TOKEN.test(wake.token))
-    return;
-  return {
-    token: wake.token,
-    ...typeof wake.url === "string" ? { url: wake.url } : {}
-  };
-}
-function wakeFromSetIdentity(toolResponse) {
-  const found = structured(toolResponse);
-  if (found)
-    return withUrl(found);
-  const line = LINE.exec(toolText(toolResponse));
-  if (!line)
-    return;
-  return withUrl({ token: line[1] ?? "", url: line[2] ?? "" });
-}
-function claimFromSetIdentity(toolResponse) {
-  const line = CLAIM_LINE.exec(toolText(toolResponse));
-  if (!line)
-    return;
-  return { claim: line[1] ?? "", url: line[2] ?? "" };
-}
-function withUrl(grant) {
-  return grant.url !== undefined && /^https?:\/\//.test(grant.url) ? grant : { token: grant.token };
-}
-function sameOrigin(a, b) {
-  try {
-    return new URL(a).origin === new URL(b).origin;
-  } catch {
-    return false;
-  }
-}
-async function redeemWakeClaim(found, options) {
-  const named = found.url !== undefined && /^https?:\/\//.test(found.url) ? found.url : undefined;
-  const url = named !== undefined && sameOrigin(named, options.fallbackUrl) ? named : options.fallbackUrl;
-  const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
-  try {
-    const response = await doFetch(url, {
-      method: "GET",
-      headers: {
-        ...options.headers ?? {},
-        authorization: `Bearer ${found.claim}`
-      },
-      signal: AbortSignal.timeout(options.timeoutMs ?? REDEEM_TIMEOUT_MS)
-    });
-    if (!response.ok)
-      return;
-    const body = await response.json();
-    const token = body?.wake_token;
-    if (typeof token !== "string" || !TOKEN.test(token))
-      return;
-    return named !== undefined && url === named ? { token, url } : { token };
-  } catch {
-    return;
-  }
-}
-async function wakeGrantFromSetIdentity(toolResponse, options) {
-  const direct = wakeFromSetIdentity(toolResponse);
-  if (direct)
-    return direct;
-  const claim = claimFromSetIdentity(toolResponse);
-  return claim ? redeemWakeClaim(claim, options) : undefined;
-}
-function wakeGrantOf(deps, response) {
-  return wakeGrantFromSetIdentity(response, {
-    ...deps.fetch ? { fetch: deps.fetch } : {},
-    fallbackUrl: `${loadDepsConfig(deps).baseUrl}/wake`
-  });
-}
-
-var MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .:_\-[\]()/+]{0,59}$/;
-function modelNotice(input) {
-  const model = typeof input.model === "string" ? input.model.trim() : "";
-  return MODEL_NAME.test(model) ? `Pass model: "${model}" when you call set_identity, so the work you finish is recorded with it.` : undefined;
-}
-
-var ACTIVE_GAP_MS = 1000;
-var FIRST_STEP_AFTER_MS = 10 * 60000;
-var FIRST_STEP_GAP_MS = 15000;
-var SECOND_STEP_AFTER_MS = 30 * 60000;
-var IDLE_GAP_CAP_MS = 60000;
-var IDLE_SLICE_MS = 2000;
-var NOTE_TURN_MIN_MS = 5000;
-function idleGapMs(idleForMs) {
-  if (!(idleForMs >= FIRST_STEP_AFTER_MS))
-    return ACTIVE_GAP_MS;
-  if (idleForMs < SECOND_STEP_AFTER_MS)
-    return FIRST_STEP_GAP_MS;
-  return IDLE_GAP_CAP_MS;
-}
-async function sleepIdleGap(o) {
-  let slept = 0;
-  while (!o.signal.aborted) {
-    const last = Math.max(o.floorAt(), o.lastTurnAt() ?? 0);
-    const left = idleGapMs(o.now() - last) - slept;
-    if (left <= 0)
-      return;
-    const step = Math.min(left, IDLE_SLICE_MS);
-    await o.sleep(step, o.signal);
-    slept += step;
-  }
-}
-function readLastTurnAt(dataDir, sessionId) {
-  try {
-    const at = loadState(dataDir, sessionId).lastTurnAt;
-    if (at === undefined)
-      return;
-    const ms = Date.parse(at);
-    return Number.isFinite(ms) ? ms : undefined;
-  } catch {
-    return;
-  }
-}
-function noteTurn(dataDir, sessionId, now = Date.now()) {
-  try {
-    const state = loadState(dataDir, sessionId);
-    if (state.wake === undefined)
-      return;
-    const last = readLastTurnAt(dataDir, sessionId);
-    if (last !== undefined && now - last < NOTE_TURN_MIN_MS && now >= last) {
-      return;
-    }
-    updateState(dataDir, sessionId, (s) => {
-      s.lastTurnAt = new Date(now).toISOString();
-    });
-  } catch {}
-}
-
 import { execFileSync as execFileSync2 } from "node:child_process";
 import { mkdirSync as mkdirSync3 } from "node:fs";
 import { win32 } from "node:path";
@@ -1380,6 +1235,154 @@ function inWindowsProfile(path, env, home) {
   return false;
 }
 
+var TYPED_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+var PLUGIN_MCP_URL = `${DEFAULT_BASE_URL}/mcp`;
+
+var AUTH_CODES = new Set([
+  "unauthorized",
+  "forbidden",
+  "invalid_token",
+  "token_expired",
+  "insufficient_scope"
+]);
+
+var TOKEN = /^wt_[A-Za-z0-9._-]+$/;
+var LINE = /^Wake token: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
+var CLAIM_LINE = /^Wake claim: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
+var REDEEM_TIMEOUT_MS = 5000;
+function structured(response) {
+  if (!response || typeof response !== "object" || Array.isArray(response))
+    return;
+  const wake = response.structuredContent?.wake;
+  if (typeof wake?.token !== "string" || !TOKEN.test(wake.token))
+    return;
+  return {
+    token: wake.token,
+    ...typeof wake.url === "string" ? { url: wake.url } : {}
+  };
+}
+function wakeFromSetIdentity(toolResponse) {
+  const found = structured(toolResponse);
+  if (found)
+    return withUrl(found);
+  const line = LINE.exec(toolText(toolResponse));
+  if (!line)
+    return;
+  return withUrl({ token: line[1] ?? "", url: line[2] ?? "" });
+}
+function claimFromSetIdentity(toolResponse) {
+  const line = CLAIM_LINE.exec(toolText(toolResponse));
+  if (!line)
+    return;
+  return { claim: line[1] ?? "", url: line[2] ?? "" };
+}
+function withUrl(grant) {
+  return grant.url !== undefined && /^https?:\/\//.test(grant.url) ? grant : { token: grant.token };
+}
+function sameOrigin(a, b) {
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false;
+  }
+}
+async function redeemWakeClaim(found, options) {
+  const named = found.url !== undefined && /^https?:\/\//.test(found.url) ? found.url : undefined;
+  const url = named !== undefined && sameOrigin(named, options.fallbackUrl) ? named : options.fallbackUrl;
+  const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
+  try {
+    const response = await doFetch(url, {
+      method: "GET",
+      headers: {
+        ...options.headers ?? {},
+        authorization: `Bearer ${found.claim}`
+      },
+      signal: AbortSignal.timeout(options.timeoutMs ?? REDEEM_TIMEOUT_MS)
+    });
+    if (!response.ok)
+      return;
+    const body = await response.json();
+    const token = body?.wake_token;
+    if (typeof token !== "string" || !TOKEN.test(token))
+      return;
+    return named !== undefined && url === named ? { token, url } : { token };
+  } catch {
+    return;
+  }
+}
+async function wakeGrantFromSetIdentity(toolResponse, options) {
+  const direct = wakeFromSetIdentity(toolResponse);
+  if (direct)
+    return direct;
+  const claim = claimFromSetIdentity(toolResponse);
+  return claim ? redeemWakeClaim(claim, options) : undefined;
+}
+function wakeGrantOf(deps, response) {
+  return wakeGrantFromSetIdentity(response, {
+    ...deps.fetch ? { fetch: deps.fetch } : {},
+    fallbackUrl: `${loadDepsConfig(deps).baseUrl}/wake`
+  });
+}
+
+var MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .:_\-[\]()/+]{0,59}$/;
+function modelNotice(input) {
+  const model = typeof input.model === "string" ? input.model.trim() : "";
+  return MODEL_NAME.test(model) ? `Pass model: "${model}" when you call set_identity, so the work you finish is recorded with it.` : undefined;
+}
+
+var ACTIVE_GAP_MS = 1000;
+var FIRST_STEP_AFTER_MS = 10 * 60000;
+var FIRST_STEP_GAP_MS = 15000;
+var SECOND_STEP_AFTER_MS = 30 * 60000;
+var IDLE_GAP_CAP_MS = 60000;
+var IDLE_SLICE_MS = 2000;
+var NOTE_TURN_MIN_MS = 5000;
+function idleGapMs(idleForMs) {
+  if (!(idleForMs >= FIRST_STEP_AFTER_MS))
+    return ACTIVE_GAP_MS;
+  if (idleForMs < SECOND_STEP_AFTER_MS)
+    return FIRST_STEP_GAP_MS;
+  return IDLE_GAP_CAP_MS;
+}
+async function sleepIdleGap(o) {
+  let slept = 0;
+  while (!o.signal.aborted) {
+    const last = Math.max(o.floorAt(), o.lastTurnAt() ?? 0);
+    const left = idleGapMs(o.now() - last) - slept;
+    if (left <= 0)
+      return;
+    const step = Math.min(left, IDLE_SLICE_MS);
+    await o.sleep(step, o.signal);
+    slept += step;
+  }
+}
+function readLastTurnAt(dataDir, sessionId) {
+  try {
+    const at = loadState(dataDir, sessionId).lastTurnAt;
+    if (at === undefined)
+      return;
+    const ms = Date.parse(at);
+    return Number.isFinite(ms) ? ms : undefined;
+  } catch {
+    return;
+  }
+}
+function noteTurn(dataDir, sessionId, now = Date.now()) {
+  try {
+    const state = loadState(dataDir, sessionId);
+    if (state.wake === undefined)
+      return;
+    const last = readLastTurnAt(dataDir, sessionId);
+    if (last !== undefined && now - last < NOTE_TURN_MIN_MS && now >= last) {
+      return;
+    }
+    updateState(dataDir, sessionId, (s) => {
+      s.lastTurnAt = new Date(now).toISOString();
+    });
+  } catch {}
+}
+
 import { execFileSync as execFileSync3, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -1398,7 +1401,7 @@ import {
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join4 } from "node:path";
-var VERSION2 = "0.3.2";
+var VERSION2 = "0.3.3";
 var CLIENT_VERSION = `grok/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
@@ -2098,6 +2101,15 @@ function pidAlive2(pid) {
     return error.code === "EPERM";
   }
 }
+var START_ENTRIES = [
+  "post-tool",
+  "stop",
+  "post-set-identity"
+];
+function companionRunning(dataDir, id, alive = pidAlive2, now = Date.now()) {
+  const value = readRuntime(dataDir, id);
+  return value !== undefined && !value.ended && value.pid !== undefined && alive(value.pid) && now - (value.heartbeat ?? 0) < HEARTBEAT_FRESH_MS;
+}
 function mayStartCompanion(dataDir, id) {
   return Boolean(loadState(dataDir, id).wake?.token);
 }
@@ -2498,8 +2510,10 @@ function hook(entry, input, deps, now = Date.now) {
     const resolved = resolveIdentity(loadState(deps.dataDir, id), findProjectFile(deps.cwd)?.file, loadConfig(deps.env));
     const model = /^(?:default|auto)$/i.test(input.model ?? "") ? undefined : modelNotice(input);
     const servers = handAddedNotice2(findHandAddedServers2(deps.env.HOME ?? homedir3(), deps.cwd));
+    const resumed = ownLoopAllowed(deps.platform) && Boolean(loadState(deps.dataDir, id).wake?.token) && !companionRunning(deps.dataDir, id);
     const text = [
       startText(resolved ? describeIdentity(resolved) : undefined),
+      resumed ? RESUME_WAKE : undefined,
       model,
       servers
     ].filter((part) => part !== undefined).join(" ");
@@ -2759,7 +2773,7 @@ try {
     });
   if (id && !ownLoopAllowed() && (entry === "session-start" || entry === "post-set-identity"))
     retireCompanion(dataDir, id);
-  else if (id && (entry === "session-start" || entry === "post-set-identity") && mayStartCompanion(dataDir, id) && !(wake !== undefined && await wake.live()))
+  else if (id && START_ENTRIES.includes(entry) && mayStartCompanion(dataDir, id) && !companionRunning(dataDir, id) && !(wake !== undefined && await wake.live()))
     startCompanion(dataDir, id, process.cwd(), fileURLToPath(new URL("./watch.mjs", import.meta.url)), undefined, findOwner());
 } catch {}
 process.stdout.write(`${out}
