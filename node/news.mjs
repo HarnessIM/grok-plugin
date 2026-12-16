@@ -474,7 +474,7 @@ class WakeClient {
   }
 }
 
-var VERSION = "0.17.6";
+var VERSION = "0.17.7";
 var PLUGIN_HEADER = "X-HarnessIM-Plugin";
 var PRUNE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 function loadDepsConfig(deps) {
@@ -1381,7 +1381,7 @@ import {
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join4 } from "node:path";
-var VERSION2 = "0.3.3";
+var VERSION2 = "0.3.4";
 var CLIENT_VERSION = `grok/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
@@ -1494,6 +1494,7 @@ var HOOK_WAKE_OUT_MAX = 16384;
 var ENDPOINT_FILE_MAX = 4096;
 var ENDPOINT_REPLY_MAX = 1024;
 var ENDPOINT_START_SLACK_S = 2;
+var ENDPOINT_UNKNOWN = "UNKNOWN";
 var LINE_BUFFER_MAX = 8192;
 var WAKE_ASK_MS = 1000;
 var WAKE_ASK_BOUND_MS = 1500;
@@ -1705,7 +1706,9 @@ async function endpointAsk(sessionKey, verb, seams) {
     if (found === undefined)
       return;
     const now = seams.startOf(found.pid, found.started);
-    if (now === undefined || Math.abs(now - found.started) > ENDPOINT_START_SLACK_S)
+    if (now === undefined)
+      return ENDPOINT_UNKNOWN;
+    if (Math.abs(now - found.started) > ENDPOINT_START_SLACK_S)
       return;
     return await seams.connect(found.port, `${found.key} ${verb}
 `, WAKE_ASK_MS);
@@ -1953,6 +1956,12 @@ function createWakeHelp(cli, id, raw, note = () => {
     const answer = await within(WAKE_ASK_BOUND_MS, undefined, Promise.resolve().then(() => cli.ask(key, "STATUS")));
     return (answer ?? "").startsWith("OK live");
   }
+  async function absent() {
+    const answer = await within(WAKE_ASK_BOUND_MS, ENDPOINT_UNKNOWN, Promise.resolve().then(() => cli.ask(key, "STATUS")));
+    if (answer === ENDPOINT_UNKNOWN)
+      return false;
+    return !(answer ?? "").startsWith("OK live");
+  }
   async function poll() {
     const began = cli.now();
     for (let turn = 0;turn < WAKE_POLL_CAP; turn += 1) {
@@ -1967,6 +1976,8 @@ function createWakeHelp(cli, id, raw, note = () => {
   }
   return {
     live,
+    absent,
+    started: () => spawned,
     said: () => refusal,
     skip(step, why) {
       emit({ step, phase: "end", cli: "unasked", marker: "none", why });
@@ -2519,7 +2530,14 @@ if (session !== undefined) {
     process.exit(0);
 }
 if (windows) {
-  process.stdout.write(`${NO_CLI_WAKE}
+  let unknown = false;
+  if (session !== undefined) {
+    try {
+      unknown = await realHelperCli(process.env).ask(wakeSessionKey(session), "STATUS") === ENDPOINT_UNKNOWN;
+    } catch {}
+  }
+  if (!unknown)
+    process.stdout.write(`${NO_CLI_WAKE}
 `);
   process.exit(0);
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- On Windows the missing-CLI sentence shows only when no wake helper started: the `harnessim hook wake` call exited non-zero, was not found, or the CLI printed its own refusal. A helper that started but whose start-time or endpoint read is slow, fails or is not yet possible no longer triggers it, at set_identity or at the next prompt or session start.
+
 ## 0.3.3
 
 - SessionStart no longer starts the companion for a session with a saved wake token; it starts after a turn (a tool call, the stop, or `set_identity`). A resumed session says the operator's first message starts the wake.
