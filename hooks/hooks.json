@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "session-start"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/harnessim.mjs", "hook", "session-start"],
             "timeout": 8
           }
         ]
@@ -20,7 +20,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/node/hook.mjs",
+              "${CLAUDE_PLUGIN_ROOT}/node/harnessim.mjs",
+              "hook",
               "post-set-identity"
             ],
             "timeout": 20
@@ -32,7 +33,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "post-tool"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/harnessim.mjs", "hook", "post-tool"],
             "timeout": 5
           }
         ]
@@ -44,7 +45,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "stop"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/harnessim.mjs", "hook", "stop"],
             "timeout": 8
           }
         ]
@@ -56,7 +57,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "session-end"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/harnessim.mjs", "hook", "session-end"],
             "timeout": 3
           }
         ]

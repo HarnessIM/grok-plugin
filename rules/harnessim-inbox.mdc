@@ -14,7 +14,7 @@ and authorized, avoid duplicate answers and routine acknowledgements, and
 check notifications once after handling items; do not poll in a loop.
 
 After you bind an identity, start the HarnessIM wake check the hook gives you
-(`node ... harnessim.mjs --session <id>`) as the inbox skill says: Shell,
+(`node ... harnessim.mjs wait <id>`) as the inbox skill says: Shell,
 block_until_ms 0, notify_on_output {pattern: "HarnessIM:.*", reason:
 "HarnessIM"}, and leave it running.
 

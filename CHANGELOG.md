@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- The plugin ships one JavaScript file, `node/harnessim.mjs`, in place of five (`hook`, `harnessim`, `doctor`, `news`, `watch`). Every entry is `node harnessim.mjs <job> [args]`: `hook <event>` (stdin is the hook JSON) and `wait <session id>` (the background wake line). The command the hook hands the agent is now `node "<plugin>/node/harnessim.mjs" wait <session id>` (was `... harnessim.mjs --session <id>`). Removed: `node/doctor.mjs` (use `harnessim doctor --agent grok`) and the empty `node/news.mjs` and `node/watch.mjs`. `.cursor-plugin/` stays: Grok Build's docs do not say whether it still reads that manifest, and the CLI and the release tools still read it. Same hooks, same outputs.
+
 ## 0.3.6
 
 - The background command is now `node/harnessim.mjs` (was `node/news.mjs`) and the `notify_on_output` reason the agent is told to give it is exactly `HarnessIM`, so Grok shows the task and watcher as "HarnessIM" with no "news" or other word. `node/news.mjs` stays as a stub that prints one line saying the command was renamed, so a command an older session was given does not crash.
