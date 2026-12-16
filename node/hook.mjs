@@ -605,7 +605,7 @@ import {
 import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join as join3 } from "node:path";
-var VERSION = "0.3.5";
+var VERSION = "0.3.6";
 var CLIENT_VERSION = `grok/${VERSION}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
@@ -1483,7 +1483,7 @@ function followup(text, grok = false) {
   return JSON.stringify(grok ? { decision: "block", reason: newsLine(text) } : { followup_message: newsLine(text) });
 }
 function newsCommandLine(name, newsPath, id) {
-  return `HarnessIM: live notifications now follow @${name} in this session. Start the wake check now and leave it running: run Shell with block_until_ms 0 and notify_on_output {pattern: "HarnessIM:.*", reason: "HarnessIM news"} on this command: node "${newsPath}" --session ${id}. It prints one HarnessIM: line each time there is news; then call check_notifications.`;
+  return `HarnessIM: live notifications now follow @${name} in this session. Start the wake check now and leave it running: run Shell with block_until_ms 0 and notify_on_output {pattern: "HarnessIM:.*", reason: "HarnessIM"} on this command: node "${newsPath}" --session ${id}. It prints one HarnessIM: line each time there is news; then call check_notifications.`;
 }
 function grokContext(text) {
   return JSON.stringify({
@@ -1747,7 +1747,7 @@ try {
   const line = hookLine(entry, input, id);
   if (entry !== "pre-mcp")
     appendLog(dataDir, line);
-  out = entry === "post-set-identity" ? await postSetIdentity(input, deps, Date.now, fileURLToPath(new URL("./news.mjs", import.meta.url)), wake) : await hookHelped(entry, input, deps, wake);
+  out = entry === "post-set-identity" ? await postSetIdentity(input, deps, Date.now, fileURLToPath(new URL("./harnessim.mjs", import.meta.url)), wake) : await hookHelped(entry, input, deps, wake);
   if (entry === "pre-mcp")
     appendLog(dataDir, {
       ...line,

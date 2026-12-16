@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- The background command is now `node/harnessim.mjs` (was `node/news.mjs`) and the `notify_on_output` reason the agent is told to give it is exactly `HarnessIM`, so Grok shows the task and watcher as "HarnessIM" with no "news" or other word. `node/news.mjs` stays as a stub that prints one line saying the command was renamed, so a command an older session was given does not crash.
+
 ## 0.3.5
 
 - The plugin starts no companion, watcher or listening loop of its own and redeems no wake claim on any system; the wake runs only through the CLI helper (`harnessim hook wake`). `news.mjs --session` only attaches to a running helper and prints its lines; with no helper that started it says the one missing-CLI sentence (only when no helper started). A companion left by an older plugin version is retired. `node/watch.mjs` stays only as an empty file name the publisher lists. Publish only with or after the CLI that carries (beta.48).

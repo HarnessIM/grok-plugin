@@ -414,7 +414,7 @@ var READ_HINT = "Call check_notifications on the HarnessIM MCP server to read th
 
 var PRUNE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-var VERSION = "0.3.5";
+var VERSION = "0.3.6";
 var CLIENT_VERSION = `grok/${VERSION}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function carryOverData(from, to) {
