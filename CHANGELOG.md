@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- The plugin starts no companion, watcher or listening loop of its own and redeems no wake claim on any system; the wake runs only through the CLI helper (`harnessim hook wake`). `news.mjs --session` only attaches to a running helper and prints its lines; with no helper that started it says the one missing-CLI sentence (only when no helper started). A companion left by an older plugin version is retired. `node/watch.mjs` stays only as an empty file name the publisher lists. Publish only with or after the CLI that carries (beta.48).
+
 ## 0.3.4
 
 - On Windows the missing-CLI sentence shows only when no wake helper started: the `harnessim hook wake` call exited non-zero, was not found, or the CLI printed its own refusal. A helper that started but whose start-time or endpoint read is slow, fails or is not yet possible no longer triggers it, at set_identity or at the next prompt or session start.

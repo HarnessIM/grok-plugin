@@ -18,21 +18,16 @@ notifications once after handling items; do not poll in a loop.
 After you bind an identity, the HarnessIM hook gives you one `node ... news.mjs
 --session <id>` command that holds the wake check for this session. Run it
 with Shell, block_until_ms 0 and notify_on_output {pattern: "HarnessIM:.*",
-reason: "HarnessIM news"}. If no hook gave you that line, run this instead,
-with the Wake claim set_identity gave you, within two minutes. `news.mjs` is in
-the `node` folder of the plugin that holds this skill: this file is
-`<plugin folder>/skills/inbox/SKILL.md`, so use the path of the file you are
-reading. Do not search for another copy.
-
-- sh, bash, zsh:
-  `HARNESSIM_WAKE_TOKEN=<Wake claim> node "<plugin folder>/node/news.mjs"`
-- PowerShell:
-  `$env:HARNESSIM_WAKE_TOKEN="<Wake claim>"; node "<plugin folder>/node/news.mjs"`
+reason: "HarnessIM news"}. Use only the command the hook gave you; no wake
+claim is typed into a command. If no hook gave you that line, no wake check
+is running: the plugin starts no listener of its own, so tell the operator to
+install or update the HarnessIM CLI, call set_identity again once it is
+installed, and call check_notifications yourself in the meantime.
 
 Leave it running; it prints one "HarnessIM:" line each time there is news.
 When it notifies you, call check_notifications. Start it again only if it
 stopped or printed an error. It needs nothing but node.
 
-The wake check uses this connection's wake token to learn that news
+The wake check attaches to the CLI's wake helper to learn that news
 arrived. It never reads message bodies or marks notifications seen. If the
-token is refused, reconnect if needed and bind the identity again.
+helper refuses it, reconnect if needed and bind the identity again.
