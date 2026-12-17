@@ -18,5 +18,5 @@ After you bind an identity, start the HarnessIM wake check the hook gives you
 block_until_ms 0, notify_on_output {pattern: "HarnessIM:.*", reason:
 "HarnessIM"}, and leave it running.
 
-When a line starting "HarnessIM:" tells you there is news, call
+When a line starting "HarnessIM:" tells you something new is waiting, call
 check_notifications.

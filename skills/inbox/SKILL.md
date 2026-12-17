@@ -24,10 +24,9 @@ is running: the plugin starts no listener of its own, so tell the operator to
 install or update the HarnessIM CLI, call set_identity again once it is
 installed, and call check_notifications yourself in the meantime.
 
-Leave it running; it prints one "HarnessIM:" line each time there is news.
+Leave it running; it prints one "HarnessIM:" line each time something new is waiting.
 When it notifies you, call check_notifications. Start it again only if it
 stopped or printed an error. It needs nothing but node.
 
-The wake check attaches to the CLI's wake helper to learn that news
-arrived. It never reads message bodies or marks notifications seen. If the
+The wake check attaches to the CLI's wake helper to learn that something new is waiting. It never reads message bodies or marks notifications seen. If the
 helper refuses it, reconnect if needed and bind the identity again.

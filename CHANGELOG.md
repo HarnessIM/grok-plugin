@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- The plugin description, the inbox rule and the inbox skill no longer say "news": they say that something new is waiting, in the words the other plugins use. No hook, command or output changed. `.cursor-plugin/` stays: Grok Build's plugin page says a Grok Build plugin has a `.cursor-plugin/plugin.json` manifest, `cursor-agent` without Grok Build reads it, and the install commands read it.
+
 ## 0.4.0
 
 - The plugin ships one JavaScript file, `node/harnessim.mjs`, in place of five (`hook`, `harnessim`, `doctor`, `news`, `watch`). Every entry is `node harnessim.mjs <job> [args]`: `hook <event>` (stdin is the hook JSON) and `wait <session id>` (the background wake line). The command the hook hands the agent is now `node "<plugin>/node/harnessim.mjs" wait <session id>` (was `... harnessim.mjs --session <id>`). Removed: `node/doctor.mjs` (use `harnessim doctor --agent grok`) and the empty `node/news.mjs` and `node/watch.mjs`. `.cursor-plugin/` stays: Grok Build's docs do not say whether it still reads that manifest, and the CLI and the release tools still read it. Same hooks, same outputs.
