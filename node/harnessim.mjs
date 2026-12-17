@@ -153,18 +153,20 @@ function describeIdentity(identity) {
   const label = identity.name ? `@${identity.name}` : identity.id ?? "?";
   return identity.name && identity.id ? `${label} (${identity.id})` : label;
 }
-function toolText(response) {
+function toolText(response, depth = 0) {
   if (typeof response === "string")
     return response;
+  if (depth >= TOOL_TEXT_DEPTH)
+    return "";
   if (Array.isArray(response))
-    return response.map(toolText).join(`
+    return response.map((item) => toolText(item, depth + 1)).join(`
 `);
   if (response && typeof response === "object") {
     const r = response;
     if (typeof r.text === "string")
       return r.text;
     if (r.content !== undefined)
-      return toolText(r.content);
+      return toolText(r.content, depth + 1);
   }
   return "";
 }
@@ -179,7 +181,7 @@ function identityFromSetIdentity(toolInput, toolResponse) {
   const name = asked && !asked.startsWith("id_") && shown.startsWith(asked) ? asked : shown;
   return { id: match[2] ?? "", name };
 }
-var PROJECT_FILE, ID_PATTERN;
+var PROJECT_FILE, ID_PATTERN, TOOL_TEXT_DEPTH = 8;
 var init_identity = __esm(() => {
   init_store();
   PROJECT_FILE = join2(".claude", "harnessim.json");
@@ -1310,7 +1312,7 @@ ${extra}`;
   }
   return shown;
 }
-var VERSION = "0.4.1", CLIENT_VERSION, SESSION_ID, SAFE, RESULT_DEPTH = 8, RESULT_TEXT_MAX = 65536, TRUNCATED_MARK = " [truncated]", TEXT_FIELD, HELPER_WAIT_MS = 1500, HELPER_POLL_MS = 100, HOOK_WAKE_OUT_MAX = 16384, ENDPOINT_FILE_MAX = 4096, ENDPOINT_REPLY_MAX = 1024, ENDPOINT_START_SLACK_S = 2, ENDPOINT_UNKNOWN = "UNKNOWN", LINE_BUFFER_MAX = 8192, WAKE_ASK_MS = 1000, WAKE_ASK_BOUND_MS = 1500, WAKE_POLL_CAP = 40, WAKE_CALL_MS, VERSION_CALL_MS = 500, SET_IDENTITY_WORST_CASE_MS, HARD_LIMIT_MS, WAKE_ASK_EVERY_MS = 30000, ENDPOINT_KEY, CLI_DIRS, CLI_VERSION, CLI_VERSION_FIND, OLDEST_CLI_BETA = 28;
+var VERSION = "0.4.2", CLIENT_VERSION, SESSION_ID, SAFE, RESULT_DEPTH = 8, RESULT_TEXT_MAX = 65536, TRUNCATED_MARK = " [truncated]", TEXT_FIELD, HELPER_WAIT_MS = 1500, HELPER_POLL_MS = 100, HOOK_WAKE_OUT_MAX = 16384, ENDPOINT_FILE_MAX = 4096, ENDPOINT_REPLY_MAX = 1024, ENDPOINT_START_SLACK_S = 2, ENDPOINT_UNKNOWN = "UNKNOWN", LINE_BUFFER_MAX = 8192, WAKE_ASK_MS = 1000, WAKE_ASK_BOUND_MS = 1500, WAKE_POLL_CAP = 40, WAKE_CALL_MS, VERSION_CALL_MS = 500, SET_IDENTITY_WORST_CASE_MS, HARD_LIMIT_MS, WAKE_ASK_EVERY_MS = 30000, ENDPOINT_KEY, CLI_DIRS, CLI_VERSION, CLI_VERSION_FIND, OLDEST_CLI_BETA = 28;
 var init_runtime2 = __esm(() => {
   init_config();
   init_win_start();

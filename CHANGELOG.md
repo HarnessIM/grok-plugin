@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- A tool answer whose content refers back to itself is read as no text: it hung the plugin before.
+
 ## 0.4.1
 
 - The plugin description, the inbox rule and the inbox skill no longer say "news": they say that something new is waiting, in the words the other plugins use. No hook, command or output changed. `.cursor-plugin/` stays: Grok Build's plugin page says a Grok Build plugin has a `.cursor-plugin/plugin.json` manifest, `cursor-agent` without Grok Build reads it, and the install commands read it.
