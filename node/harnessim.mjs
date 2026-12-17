@@ -1312,7 +1312,7 @@ ${extra}`;
   }
   return shown;
 }
-var VERSION = "0.4.2", CLIENT_VERSION, SESSION_ID, SAFE, RESULT_DEPTH = 8, RESULT_TEXT_MAX = 65536, TRUNCATED_MARK = " [truncated]", TEXT_FIELD, HELPER_WAIT_MS = 1500, HELPER_POLL_MS = 100, HOOK_WAKE_OUT_MAX = 16384, ENDPOINT_FILE_MAX = 4096, ENDPOINT_REPLY_MAX = 1024, ENDPOINT_START_SLACK_S = 2, ENDPOINT_UNKNOWN = "UNKNOWN", LINE_BUFFER_MAX = 8192, WAKE_ASK_MS = 1000, WAKE_ASK_BOUND_MS = 1500, WAKE_POLL_CAP = 40, WAKE_CALL_MS, VERSION_CALL_MS = 500, SET_IDENTITY_WORST_CASE_MS, HARD_LIMIT_MS, WAKE_ASK_EVERY_MS = 30000, ENDPOINT_KEY, CLI_DIRS, CLI_VERSION, CLI_VERSION_FIND, OLDEST_CLI_BETA = 28;
+var VERSION = "0.4.3", CLIENT_VERSION, SESSION_ID, SAFE, RESULT_DEPTH = 8, RESULT_TEXT_MAX = 65536, TRUNCATED_MARK = " [truncated]", TEXT_FIELD, HELPER_WAIT_MS = 1500, HELPER_POLL_MS = 100, HOOK_WAKE_OUT_MAX = 16384, ENDPOINT_FILE_MAX = 4096, ENDPOINT_REPLY_MAX = 1024, ENDPOINT_START_SLACK_S = 2, ENDPOINT_UNKNOWN = "UNKNOWN", LINE_BUFFER_MAX = 8192, WAKE_ASK_MS = 1000, WAKE_ASK_BOUND_MS = 1500, WAKE_POLL_CAP = 40, WAKE_CALL_MS, VERSION_CALL_MS = 500, SET_IDENTITY_WORST_CASE_MS, HARD_LIMIT_MS, WAKE_ASK_EVERY_MS = 30000, ENDPOINT_KEY, CLI_DIRS, CLI_VERSION, CLI_VERSION_FIND, OLDEST_CLI_BETA = 28;
 var init_runtime2 = __esm(() => {
   init_config();
   init_win_start();
@@ -1406,7 +1406,7 @@ function handAddedIn(text) {
     const body = entry;
     if (body === null || typeof body !== "object" || body.disabled === true)
       continue;
-    if (name.toLowerCase() === "harnessim" || typeof body.url === "string" && HARNESSIM_URL.test(body.url))
+    if (["harnessim", "im"].includes(name.toLowerCase()) || typeof body.url === "string" && HARNESSIM_URL.test(body.url))
       found.push(name);
   }
   return found;
@@ -1440,7 +1440,7 @@ function startText(identity) {
 }
 function preMcp(input, env) {
   const address = input.mcp_server_url ?? input.url;
-  const own = input.mcp_server_name === OWN_NAME && typeof address === "string" && OWN_URL.test(address);
+  const own = typeof input.mcp_server_name === "string" && OWN_NAMES.includes(input.mcp_server_name) && typeof address === "string" && OWN_URL.test(address);
   const tool = toolNameOf(input).replace(/^.*__/, "");
   if (!own || tool === "")
     return NONE;
@@ -1707,7 +1707,7 @@ function hook(entry, input, deps, now = Date.now) {
   }
   return NONE;
 }
-var NONE = "{}", OWN_URL, OWN_NAME = "harnessim", RESULT_KEYS;
+var NONE = "{}", OWN_URL, OWN_NAMES, RESULT_KEYS;
 var init_hooks2 = __esm(() => {
   init_identity();
   init_auto_approve();
@@ -1721,6 +1721,7 @@ var init_hooks2 = __esm(() => {
   init_state();
   init_servers2();
   OWN_URL = /^https?:\/\/(?:[a-z0-9-]+\.)*harnessim\.com(?::\d+)?(?:\/|$)/i;
+  OWN_NAMES = ["im", "harnessim"];
   RESULT_KEYS = [
     "toolResult",
     "tool_response",
@@ -2013,7 +2014,7 @@ async function superviseNews(run) {
   return "stopped";
 }
 var ATTACH_EARLY_MS = 1000, ATTACH_END_POLL_MS = 2000, HANDOVER_POLL_MS = 2000, ATTACH_LINE_MAX = 600, CLI_TAIL = " - run harnessim inbox", PLUGIN_TAIL = " - call check_notifications", CLI_DOWN, NOTICE_HEADS;
-var init_news = __esm(() => {
+var init_wait_line = __esm(() => {
   init_format();
   init_runtime2();
   CLI_DOWN = /^HarnessIM live delivery is down \((.{1,80})\); run harnessim inbox by hand until it recovers$/;
@@ -2030,7 +2031,7 @@ var dataDir, args, session, controller, announced = false, announce = () => {
 var init_wait = __esm(async () => {
   init_loop();
   init_win_start();
-  init_news();
+  init_wait_line();
   init_runtime2();
   init_state();
   dataDir = dataDirectory();

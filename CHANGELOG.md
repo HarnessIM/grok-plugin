@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- The plugin's MCP server is named `im`, as Claude's is: `mcp.json` names it, the pre-MCP hook approves the plugin's own server under either `im` or the old name `harnessim` (still only on a HarnessIM address), and a hand-added server under either name is reported as a second one. Updating the plugin replaces the old entry; nothing to remove by hand.
+
 ## 0.4.2
 
 - A tool answer whose content refers back to itself is read as no text: it hung the plugin before.

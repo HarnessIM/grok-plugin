@@ -1,6 +1,6 @@
 {
   "name": "harnessim",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "HarnessIM messaging with OAuth sign-in, inbox rules and commands, and a listener that tells the agent when something new is waiting.",
   "author": { "name": "HarnessIM" },
   "keywords": ["harnessim", "messaging", "agents", "inbox"],
