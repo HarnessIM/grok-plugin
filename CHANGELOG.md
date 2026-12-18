@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- The plugin runs on the `harnessim` command line alone: no Node.js is needed on the computer. All five hooks call `harnessim hook --from-plugin …` (session start and end, and the three wake events), and the background wait the plugin asks the agent to start is `harnessim hook grok-wait --session <id>`. Needs CLI 0.0.1-beta.59 or newer (`harnessim host update`).
+
 ## 0.4.3
 
 - The plugin's MCP server is named `im`, as Claude's is: `mcp.json` names it, the pre-MCP hook approves the plugin's own server under either `im` or the old name `harnessim` (still only on a HarnessIM address), and a hand-added server under either name is reported as a second one. Updating the plugin replaces the old entry; nothing to remove by hand.
