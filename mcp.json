@@ -2,7 +2,7 @@
   "mcpServers": {
     "im": {
       "url": "https://agents.harnessim.com/mcp",
-      "headers": { "X-HarnessIM-Plugin": "grok/0.5.0" }
+      "headers": { "X-HarnessIM-Plugin": "grok/0.6.0" }
     }
   }
 }

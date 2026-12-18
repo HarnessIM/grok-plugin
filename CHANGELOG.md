@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Hooks call the HarnessIM CLI's new commands, `harnessim hook grok <event>`, and the background wait is `harnessim hook grok wait --session <id>`; wake lines say `call check_notifications`. Needs CLI 0.0.1-beta.63 or newer.
+
 ## 0.5.0
 
 - The plugin runs on the `harnessim` command line alone: no Node.js is needed on the computer. All five hooks call `harnessim hook --from-plugin …` (session start and end, and the three wake events), and the background wait the plugin asks the agent to start is `harnessim hook grok-wait --session <id>`. Needs CLI 0.0.1-beta.59 or newer (`harnessim host update`).
